@@ -1,8 +1,67 @@
 # Kuro-Hack
 
-Our solution for the Langfuse × Kuro Hackathon: a client that reads the legend of a construction drawing (PDF) and counts how many times each legend symbol appears on the plan. The solver lives in `python/src/client` (see `python/SOLUTION.md`); training drawings are in `dataset/`.
+A project from the **Kuro × Langfuse Hackathon**. Construction drawings are full of symbols, and every drawing has a **legend** that explains them. Our client receives a drawing (PDF) from the hackathon server, reads the legend and **counts how often each legend symbol appears on the plan**. It gets no list of symbols in advance.
+
+![Example drawing: plan-1 with legend (socket, switch, light)](docs/plan-1-example.png)
+
+*Example: `dataset/plan-1.pdf`. The legend (top right) lists `socket`, `switch` and `light`. The expected answer, from `dataset/plan-1.json`, is:*
+
+```json
+{ "counts": { "socket": 12, "switch": 6, "light": 7 } }
+```
+
+## Our solution (`python/`)
+
+The solver is the Python client in [`python/src/client`](python/src/client). The entry point is `solve(pdf) -> {legend word: count}` in `solve.py`, which delegates to the pipeline in [`pipeline/`](python/src/client/pipeline).
+
+```
+PDF -> preflight -> legend (+ rule-based vector count) -> route -> layout -> splice -> count -> answer
+```
+
+| Step | Module | What it does |
+| --- | --- | --- |
+| Preflight | `pipeline/preflight.py` | Checks the PDF (blank, locked, picture-only, outlined text, hidden layers) without calling a model, so we spend nothing on files that cannot work. |
+| Legend | `pipeline/legend.py`, `legend_ocr.py`, `metadata_legend.py` | Reads the legend names. It tries PDF text and vector metadata first, then OCR, then a cheap vision model (Haiku) as fallback. |
+| Vector count | `pipeline/vector/` | For PDFs with real vector geometry: clusters shapes, matches them to legend symbols by shape signature (rotation and mirror invariant), and applies the counting rules (hidden or demolished layers, `Nx` multipliers, scope boundary, letter tags such as `WP`). The result is exact and needs no model. |
+| Route | `pipeline/router.py`, `routing.json` | Picks a model per drawing difficulty (easy, medium or hard), using measured accuracy and cost from our evaluation runs. |
+| Layout, splice | `pipeline/layout.py`, `splice.py`, `straighten.py` | Finds the plan area, straightens the page and cuts it into tiles at a symbol-friendly resolution. |
+| Count | `pipeline/count.py`, `models.py` | A vision model (default `gpt-6.2-sol`, with `claude-sonnet-5-5` as fallback) counts each legend symbol per tile, and the tile counts are merged. Where the vector path resolved a symbol, it takes precedence and only unresolved ones (such as doors) go to the model. |
+| Safety | `pipeline/run.py` | A global deadline well below the server's 5 minutes. On error or timeout we return the best partial answer rather than an error, which would score 0. |
+
+Other files in `python/`:
+
+- `src/client/main.py`, `heartbeat.py`, `poll.py`: keep the team online and fetch drawings from the server (from the starter).
+- `src/client/evaluate.py`: scores `dataset/plan-*.pdf` with the official accuracy formula.
+- `src/client2/`: an earlier version of the solver, kept for reference.
+- `SOLUTION.md`: a detailed walkthrough (in German) of the vector and raster paths with worked examples.
+- `tests/`: offline tests.
+
+### Run it
+
+```bash
+cd python
+uv sync
+uv run --env-file .env python -m client.evaluate            # score all training drawings (uses model budget)
+uv run python -m client.evaluate --no-llm                   # free, vector path only
+uv run pytest -q
+```
+
+Set the team name in `team/config.toml` first. The gateway key is written to `python/.env` automatically and is never committed.
+
+## Repository layout
+
+| Folder | Contents |
+| --- | --- |
+| `python/` | Our solver and the client that talks to the hackathon server. |
+| `dataset/` | Training drawings with their true counts, and the [rules for counting](dataset/README.md#rules-for-counting). |
+| `team/` | Team name and icon. |
+| `typescript/` | Unused starter client from the organisers. |
+| `docs/` | Images used in this README. |
 
 ---
+
+<details>
+<summary>Original hackathon team guide (protocol, scoring, gateway)</summary>
 
 # 📐 Langfuse × Kuro Hackathon: team guide
 
@@ -146,3 +205,5 @@ wire_api = "responses"
 - Your team key is in your starter's `.env`. **Don't share it**: everything spent with it counts against your budget. Delete that line to fetch it again from the server.
 
 Good luck, and happy counting! ⚡
+
+</details>
