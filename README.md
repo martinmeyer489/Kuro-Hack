@@ -1,3 +1,9 @@
+# Kuro-Hack
+
+Our solution for the Langfuse × Kuro Hackathon: a client that reads the legend of a construction drawing (PDF) and counts how many times each legend symbol appears on the plan. The solver lives in `python/src/client` (see `python/SOLUTION.md`); training drawings are in `dataset/`.
+
+---
+
 # 📐 Langfuse × Kuro Hackathon: team guide
 
 Construction drawings are full of symbols, and every drawing comes with a **legend** that explains them.

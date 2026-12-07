@@ -8,8 +8,12 @@ dependencies = [
     "anthropic>=2.15.0",
     "fastapi>=0.165.0",
     "httpx2>=2.17.0",
+    "numpy>=2.5.5",
     "openai>=3.61.0",
+    "opencv-python-headless>=5.1.0.95",
+    "pymupdf>=2.2",
     "python-multipart>=0.0.34",
+    "rapidocr-onnxruntime>=1.4.4",
     "uvicorn[standard]>=0.55.0",
 ]
 

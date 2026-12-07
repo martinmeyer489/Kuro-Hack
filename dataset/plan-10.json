@@ -1,0 +1,16 @@
+{
+  "counts": {
+    "socket": 17,
+    "socket-wp": 5,
+    "double-socket": 9,
+    "data": 7,
+    "switch": 9,
+    "two-way-switch": 5,
+    "light": 19,
+    "emergency-light": 6,
+    "extinguisher": 4,
+    "call-point": 3,
+    "sprinkler": 0,
+    "door": 15
+  }
+}

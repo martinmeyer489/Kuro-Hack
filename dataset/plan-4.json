@@ -1,0 +1,9 @@
+{
+  "counts": {
+    "socket": 10,
+    "switch": 5,
+    "light": 8,
+    "data": 4,
+    "smoke-detector": 0
+  }
+}

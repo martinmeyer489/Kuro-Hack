@@ -1,5 +1,5 @@
 [team]
-name = ""                  # your team name: pick one no other team uses
+name = "Makaal"                  # your team name: pick one no other team uses
 iconPath = "team_icon.png" # absolute, or relative to this folder (team/)
 
 [settings]
